@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <title>VelaFi — Escalation Memo Builder</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+    <style>
+        :root {
+            --bg: #030712;
+            --panel-bg: rgba(15, 23, 42, 0.7);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --card-bg: rgba(15, 23, 42, 0.4);
+            --green: #00D084;
+            --green-glow: rgba(0, 208, 132, 0.3);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: rgba(0, 0, 0, 0.2);
+            --high: #ef4444;
+            --medium: #f59e0b;
+            --low: #10b981;
+            --font-head: 'Plus Jakarta Sans', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --panel-border: rgba(0, 0, 0, 0.1);
+            --card-bg: #ffffff;
+            --green: #00D084;
+            --green-glow: rgba(0, 208, 132, 0.15);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --input-bg: #f1f5f9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-body);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            height: 80px;
+            border-bottom: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            z-index: 100;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            min-width: 250px;
+        }
+
+        .logo-svg {
+            height: 50px;
+            width: auto;
+        }
+
+        .logo-path,
+        .logo-mark {
+            fill: #ffffff;
+            transition: fill 0.3s;
+        }
+
+        [data-theme="light"] .logo-path,
+        [data-theme="light"] .logo-mark {
+            fill: #000000;
+        }
+
+        .logo-text-block {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .app-title {
+            font-family: var(--font-head);
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+        }
+
+        .app-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            height: 34px;
+            width: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid var(--panel-border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-reset:hover {
+            border-color: var(--high);
+            color: var(--high);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            height: calc(100vh - 80px);
+            position: relative;
+        }
+
+        .flow-panel {
+            overflow-y: auto;
+            padding: 40px;
+            padding-bottom: 120px;
+            scroll-behavior: smooth;
+        }
+
+        .flow-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .flow-panel::-webkit-scrollbar-thumb {
+            background: var(--panel-border);
+            border-radius: 3px;
+        }
+
+        .result-panel-wrap {
+            border-left: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            position: relative;
+        }
+
+        .result-panel-sticky {
+            position: sticky;
+            top: 0;
+            padding: 40px 30px;
+            height: calc(100vh - 80px);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-family: var(--font-head);
+            font-size: 11px;
+            color: var(--green);
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--panel-border), transparent);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 32px;
+            transition: 0.3s;
+        }
+
+        [data-theme="light"] .card {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .field {
+            position: relative;
+            margin-bottom: 18px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 14px 16px;
+            border-radius: 12px;
+            outline: none;
+            transition: 0.2s;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 4px var(--green-glow);
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .tag {
+            border: 1px solid transparent;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            background: rgba(148, 163, 184, 0.08);
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .tag.active {
+            border-color: var(--green);
+            background: var(--green-glow);
+            color: var(--green);
+        }
+
+        .radio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+        }
+
+        .radio-card {
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 18px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .radio-card:hover {
+            border-color: var(--green);
+            transform: translateY(-3px);
+        }
+
+        .radio-card.active {
+            border-color: var(--green);
+            background: var(--green-glow);
+            box-shadow: inset 0 0 0 1px var(--green);
+        }
+
+        .radio-card.multi-active {
+            border-color: var(--green);
+            background: var(--green-glow);
+            box-shadow: inset 0 0 0 1px var(--green);
+        }
+
+        .radio-card .icon {
+            font-size: 24px;
+        }
+
+        .radio-card .title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .radio-card.active .title,
+        .radio-card.multi-active .title {
+            color: var(--green);
+        }
+
+        .memo-textarea {
+            width: 100%;
+            min-height: 90px;
+            max-height: 180px;
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 12px 14px;
+            border-radius: 12px;
+            outline: none;
+            font-size: 13px;
+            resize: vertical;
+            line-height: 1.4;
+        }
+
+        .memo-textarea:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 4px var(--green-glow);
+        }
+
+        .help-text {
+            display: block;
+            margin-top: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .preview-title {
+            font-family: var(--font-head);
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .preview-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        .memo-preview-box {
+            flex: 1 1 auto;
+            min-height: 160px;
+            background: var(--card-bg);
+            border-radius: 18px;
+            border: 1px solid var(--panel-border);
+            padding: 18px 18px;
+            font-size: 12px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-y: auto;
+        }
+
+        .memo-preview-box::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .memo-preview-box::-webkit-scrollbar-thumb {
+            background: var(--panel-border);
+            border-radius: 3px;
+        }
+
+        .print-btn {
+            width: 100%;
+            background: var(--green);
+            color: #030712;
+            border: none;
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--green-glow);
+            transition: 0.2s;
+            margin-top: 14px;
+        }
+
+        .print-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        .copy-status {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        @media (max-width: 960px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .result-panel-wrap {
+                display: none;
+            }
+        }
+
+        @media print {
+            body {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo-area">
+        <svg class="logo-svg" viewBox="0 0 535 225" xmlns="http://www.w3.org/2000/svg">
+            <path class="logo-path"
+                  d="M244.99,125c0-9.15-1.72-16.83-5.15-23.05-3.43-6.21-8.17-10.89-14.22-14.06-6.05-3.16-13.04-4.74-21-4.74s-15.12,1.66-21.5,4.99c-6.37,3.32-11.36,8.09-14.95,14.3-3.6,6.21-5.39,13.73-5.39,22.55h-.01s0,3.92,0,3.92c0,8.61,1.72,16,5.15,22.15,3.43,6.15,8.34,10.84,14.71,14.06,6.38,3.21,13.87,4.82,22.48,4.82,10.68,0,19.39-2.42,26.15-7.27,6.76-4.85,10.84-11.52,12.26-20.02h-21.41c-.98,3.16-2.92,5.72-5.8,7.68-2.88,1.96-6.62,2.94-11.19,2.94-5.77,0-10.51-1.88-14.22-5.64-3.71-3.76-5.56-9.18-5.56-16.26h59.66v-6.37h0ZM203.96,99.66c5.56,0,10.03,1.61,13.4,4.82,3.02,2.87,4.69,6.99,5.01,12.34h-36.97c.36-5.09,2.06-9.12,5.08-12.09,3.43-3.38,7.93-5.07,13.49-5.07Z" />
+            <path class="logo-path" d="M253.4,167.99V56.84h22.72v111.15h-22.72Z" />
+            <path class="logo-path"
+                  d="M349.7,91.25c-5.99-5.4-15.25-8.09-26.48-8.09s-20.27,2.51-27.14,7.52c-6.86,5.02-10.56,12.04-11.11,21.09h22.55c.33-4.03,1.75-7.03,4.25-8.99,2.5-1.96,5.72-2.94,10.3-2.94s8.04,1.14,10.38,3.43c2.34,2.29,3.51,5.56,3.51,9.81v2.98l-27.13,5.69c-4.36.88-8.45,2.27-12.26,4.17-3.81,1.91-6.89,4.47-9.23,7.68-2.34,3.21-3.51,7.33-3.51,12.34,0,7.08,2.38,12.86,7.11,17.33,4.74,4.47,11.58,6.7,20.52,6.7h-.02c7.95,0,14.38-1.8,19.29-5.4,2.9-2.13,5.19-4.75,6.86-7.87v11.3h21.09v-54.26c0-9.59-3-17.09-8.99-22.48h0ZM331.31,150.41c-3.1,2.89-7.1,4.34-12.01,4.34-3.7,0-6.73-.9-9.07-2.7-2.34-1.8-3.51-4.39-3.51-7.76,0-2.72.84-4.87,2.53-6.45,1.69-1.58,3.95-2.7,6.79-3.35l19.94-4.95v9.69c0,4.58-1.55,8.31-4.66,11.19h0Z" />
+            <path class="logo-path"
+                  d="M369.03,167.99V56.84h76.33v19.29h-53.13v26.81h51.65v19.12h-51.65v45.93h-23.21,0Z" />
+            <path class="logo-path" d="M478.1,56.84h-24.52v19.29h24.52v-19.29Z" />
+            <path class="logo-path" d="M477.2,89.7h-22.72v78.29h22.72v-78.29Z" />
+            <path class="logo-mark"
+                  d="M120.38,170.12l14.16-24.89-33.4-59.02-15.99-29.37h-28.24l15.99,29.37,47.49,83.91h0Z" />
+            <path class="logo-mark" d="M137.49,76.06h35.31l10.61-19.05h-35.15l-10.77,19.05Z" />
+            <path class="logo-mark" d="M116.09,113.85h35.64l10.61-19.05h-35.48l-10.78,19.05Z" />
+        </svg>
+
+        <div class="logo-text-block">
+            <div class="app-title">Escalation Memo Builder</div>
+            <div class="app-subtitle">ONB · AML · FI · Product Enablement</div>
+        </div>
+    </div>
+
+    <div class="header-actions">
+        <button class="btn-reset" id="btn-clear">
+            <span>Reset Form</span>
+        </button>
+        <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+            🌓
+        </button>
+    </div>
+</header>
+
+<div class="dashboard">
+    <div class="flow-panel">
+        <!-- 01. Escalation Context -->
+        <div class="card">
+            <div class="section-title">
+                01. Escalation Context
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>UID / Client Name</label>
+                    <input type="text" id="esc-uid" placeholder="UID-12345 / ACME S.A.S." />
+                </div>
+
+                <div class="field">
+                    <label>Analyst</label>
+                    <input type="text" id="esc-analyst" placeholder="Your name" />
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>Country of Incorporation</label>
+                    <input type="text" id="esc-inc-country" placeholder="Colombia, Mexico, USA..." />
+                </div>
+
+                <div class="field">
+                    <label>Operating Countries</label>
+                    <input type="text" id="esc-ops-countries" placeholder="List countries separated by comma" />
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>Segment</label>
+                    <div class="radio-grid" id="esc-segment">
+                        <div class="radio-card" data-value="SMB">
+                            <div class="icon">🏪</div>
+                            <div class="title">SMB</div>
+                        </div>
+                        <div class="radio-card" data-value="Corporate">
+                            <div class="icon">🏢</div>
+                            <div class="title">Corporate</div>
+                        </div>
+                        <div class="radio-card" data-value="FI / Institutional">
+                            <div class="icon">🏦</div>
+                            <div class="title">FI / Institutional</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Escalation Type</label>
+                    <div class="radio-grid" id="esc-type">
+                        <div class="radio-card" data-value="High Risk ONB">
+                            <div class="icon">📈</div>
+                            <div class="title">High Risk ONB</div>
+                        </div>
+                        <div class="radio-card" data-value="AML">
+                            <div class="icon">🛑</div>
+                            <div class="title">AML</div>
+                        </div>
+                        <div class="radio-card" data-value="High Pre-KYB / Denial">
+                            <div class="icon">🧪</div>
+                            <div class="title">High Pre-KYB / Denial</div>
+                        </div>
+                        <div class="radio-card" data-value="FI / Institutional">
+                            <div class="icon">🧩</div>
+                            <div class="title">FI / Institutional</div>
+                        </div>
+                        <div class="radio-card" data-value="Product Enablement">
+                            <div class="icon">🧬</div>
+                            <div class="title">Product Enablement</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 02. Products & Relationship -->
+        <div class="card">
+            <div class="section-title">
+                02. Products & Relationship
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>Requested Products</label>
+                    <div class="radio-grid" id="esc-products">
+                        <div class="radio-card" data-value="On-Off Ramp">
+                            <div class="icon">🔁</div>
+                            <div class="title">On-Off Ramp</div>
+                        </div>
+                        <div class="radio-card" data-value="Global Payments">
+                            <div class="icon">🌍</div>
+                            <div class="title">Global Payments</div>
+                        </div>
+                        <div class="radio-card" data-value="Stablecoin Payments">
+                            <div class="icon">🪙</div>
+                            <div class="title">Stablecoin Payments</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Relationship Types</label>
+                    <div class="radio-grid" id="esc-rel-types">
+                        <div class="radio-card" data-value="Direct Client">
+                            <div class="icon">👤</div>
+                            <div class="title">Direct Client</div>
+                        </div>
+                        <div class="radio-card" data-value="FI">
+                            <div class="icon">🏦</div>
+                            <div class="title">FI</div>
+                        </div>
+                        <div class="radio-card" data-value="KYCaaS">
+                            <div class="icon">🧾</div>
+                            <div class="title">KYCaaS</div>
+                        </div>
+                        <div class="radio-card" data-value="Commission Agent">
+                            <div class="icon">🤝</div>
+                            <div class="title">Commission Agent</div>
+                        </div>
+                        <div class="radio-card" data-value="Arbitrator">
+                            <div class="icon">⚖️</div>
+                            <div class="title">Arbitrator</div>
+                        </div>
+                    </div>
+                    <span class="help-text">
+                        You can select more than one relationship (e.g. KYCaaS + Commission Agent + Arbitrator).
+                    </span>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>Expected Monthly Volume (USD)</label>
+                    <div class="radio-grid" id="esc-volume">
+                        <div class="radio-card" data-value="< 250k">
+                            <div class="icon">💸</div>
+                            <div class="title">&lt; 250k</div>
+                        </div>
+                        <div class="radio-card" data-value="250k - 2M">
+                            <div class="icon">💰</div>
+                            <div class="title">250k - 2M</div>
+                        </div>
+                        <div class="radio-card" data-value="> 2M">
+                            <div class="icon">🏦</div>
+                            <div class="title">&gt; 2M</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Case Type</label>
+                    <div class="radio-grid" id="esc-touch">
+                        <div class="radio-card" data-value="Low Touch">
+                            <div class="icon">✨</div>
+                            <div class="title">Low Touch</div>
+                        </div>
+                        <div class="radio-card" data-value="High Touch">
+                            <div class="icon">🧠</div>
+                            <div class="title">High Touch</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 03. Risk Status -->
+        <div class="card">
+            <div class="section-title">
+                03. Risk Status
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>Pre-KYB Risk Level</label>
+                    <div class="radio-grid" id="esc-prekyb">
+                        <div class="radio-card" data-value="Not calculated">
+                            <div class="icon">⏳</div>
+                            <div class="title">Not calculated</div>
+                        </div>
+                        <div class="radio-card" data-value="Low">
+                            <div class="icon">🟢</div>
+                            <div class="title">Low</div>
+                        </div>
+                        <div class="radio-card" data-value="Medium">
+                            <div class="icon">🟡</div>
+                            <div class="title">Medium</div>
+                        </div>
+                        <div class="radio-card" data-value="High">
+                            <div class="icon">🔴</div>
+                            <div class="title">High</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>KYB Risk Level</label>
+                    <div class="radio-grid" id="esc-kyb">
+                        <div class="radio-card" data-value="Not calculated">
+                            <div class="icon">⏳</div>
+                            <div class="title">Not calculated</div>
+                        </div>
+                        <div class="radio-card" data-value="Low">
+                            <div class="icon">🟢</div>
+                            <div class="title">Low</div>
+                        </div>
+                        <div class="radio-card" data-value="Medium">
+                            <div class="icon">🟡</div>
+                            <div class="title">Medium</div>
+                        </div>
+                        <div class="radio-card" data-value="High">
+                            <div class="icon">🔴</div>
+                            <div class="title">High</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>High-Risk Drivers</label>
+                <div class="tags" id="esc-risk-drivers">
+                    <button class="tag" data-value="Jurisdiction">Jurisdiction</button>
+                    <button class="tag" data-value="Activity / Industry">Activity / Industry</button>
+                    <button class="tag" data-value="Shareholding Structure / UBOs">Shareholding Structure / UBOs</button>
+                    <button class="tag" data-value="Screening (PEP / Adverse / Sanction)">Screening (PEP / Adverse / Sanction)</button>
+                    <button class="tag" data-value="Requested Products">Requested Products</button>
+                    <button class="tag" data-value="Volume vs. economic capacity">Volume vs. economic capacity</button>
+                    <button class="tag" data-value="Client AML maturity">Client AML maturity</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Predefined Findings</label>
+                <div class="tags" id="esc-findings">
+                    <button class="tag" data-value="Incorporation or operating jurisdiction on restricted list / requires High Touch.">
+                        Restricted Jurisdiction / High Touch
+                    </button>
+                    <button class="tag" data-value="Economic activity classified as high risk (VASP / PSP / OTC / lending / gambling).">
+                        High Risk Activity
+                    </button>
+                    <button class="tag" data-value="UBO or key person with PEP / relevant adverse media.">
+                        UBO PEP / Adverse Media
+                    </button>
+                    <button class="tag" data-value="Business model involves third-party funds (arbitrator / non-own funds).">
+                        Third-Party Funds
+                    </button>
+                    <button class="tag" data-value="Level of documentation received does not support the requested limit.">
+                        Insufficient Documentation vs. Limit
+                    </button>
+                    <button class="tag" data-value="Inconsistencies identified between documents requiring Compliance criteria.">
+                        Documentary Inconsistencies
+                    </button>
+                </div>
+                <span class="help-text">
+                    Select the phrases that best describe the findings. You can add nuances below.
+                </span>
+            </div>
+
+            <div class="field">
+                <label>Risk Driver Details / Additional Comment</label>
+                <textarea id="esc-risk-notes" class="memo-textarea"
+                          placeholder="Only add nuances not covered by the predefined findings."></textarea>
+            </div>
+        </div>
+
+        <!-- 04. Case History -->
+        <div class="card">
+            <div class="section-title">
+                04. Case History
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>RFI Round 1</label>
+                    <div class="radio-grid" id="esc-rfi1-status">
+                        <div class="radio-card" data-value="Not sent">
+                            <div class="icon">⭕</div>
+                            <div class="title">Not sent</div>
+                        </div>
+                        <div class="radio-card" data-value="Sent">
+                            <div class="icon">📨</div>
+                            <div class="title">Sent</div>
+                        </div>
+                    </div>
+                    <input type="text" id="esc-rfi1-date" placeholder="Date (if applicable)" />
+                    <div class="field">
+                        <label>RFI 1 Reasons</label>
+                        <div class="tags" id="esc-rfi1-reasons">
+                            <button class="tag" data-value="Missing documents.">Missing documents</button>
+                            <button class="tag" data-value="Inconsistencies between documents.">Inconsistencies</button>
+                            <button class="tag" data-value="Insufficient or unclear SOF.">Insufficient SOF</button>
+                            <button class="tag" data-value="Unclear activity.">Unclear activity</button>
+                            <button class="tag" data-value="Unresolved screening match.">Pending Screening</button>
+                        </div>
+                    </div>
+                    <textarea id="esc-rfi1-notes" class="memo-textarea"
+                               placeholder="Specific detail of RFI 1 (adequate response / insufficient / no response)."></textarea>
+                </div>
+
+                <div class="field">
+                    <label>RFI Round 2</label>
+                    <div class="radio-grid" id="esc-rfi2-status">
+                        <div class="radio-card" data-value="Not sent">
+                            <div class="icon">⭕</div>
+                            <div class="title">Not sent</div>
+                        </div>
+                        <div class="radio-card" data-value="Sent">
+                            <div class="icon">📨</div>
+                            <div class="title">Sent</div>
+                        </div>
+                    </div>
+                    <input type="text" id="esc-rfi2-date" placeholder="Date (if applicable)" />
+                    <div class="field">
+                        <label>RFI 2 Reasons</label>
+                        <div class="tags" id="esc-rfi2-reasons">
+                            <button class="tag" data-value="Follow-up on insufficient documentation.">Insufficient doc. follow-up</button>
+                            <button class="tag" data-value="Inconsistencies between documents persist.">Persistent inconsistencies</button>
+                            <button class="tag" data-value="Missing SOF / flow supports.">Missing SOF / flow supports</button>
+                        </div>
+                    </div>
+                    <textarea id="esc-rfi2-notes" class="memo-textarea"
+                               placeholder="Specific detail of RFI 2 (adequate response / insufficient / no response)."></textarea>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>EDD</label>
+                    <div class="radio-grid" id="esc-edd">
+                        <div class="radio-card" data-value="Not performed">
+                            <div class="icon">❌</div>
+                            <div class="title">Not performed</div>
+                        </div>
+                        <div class="radio-card" data-value="Performed">
+                            <div class="icon">✅</div>
+                            <div class="title">Performed</div>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>EDD Focus</label>
+                        <div class="tags" id="esc-edd-focus">
+                            <button class="tag" data-value="SOF">SOF</button>
+                            <button class="tag" data-value="Structure">Structure</button>
+                            <button class="tag" data-value="AML capability">AML capability</button>
+                            <button class="tag" data-value="Jurisdiction">Jurisdiction</button>
+                        </div>
+                    </div>
+                    <textarea id="esc-edd-notes" class="memo-textarea"
+                               placeholder="If EDD was done, summarize key findings and how they affect risk."></textarea>
+                </div>
+
+                <div class="field">
+                    <label>Risk Evolution (Pre-KYB → KYB)</label>
+                    <div class="radio-grid" id="esc-evol">
+                        <div class="radio-card" data-value="Maintained">
+                            <div class="icon">〰️</div>
+                            <div class="title">Maintained</div>
+                        </div>
+                        <div class="radio-card" data-value="Decreased High to Medium">
+                            <div class="icon">⬇️</div>
+                            <div class="title">High → Medium</div>
+                        </div>
+                        <div class="radio-card" data-value="Decreased High to Low">
+                            <div class="icon">⬇️</div>
+                            <div class="title">High → Low</div>
+                        </div>
+                        <div class="radio-card" data-value="Increased Medium to High">
+                            <div class="icon">⬆️</div>
+                            <div class="title">Medium → High</div>
+                        </div>
+                        <div class="radio-card" data-value="Increased Low to High">
+                            <div class="icon">⬆️</div>
+                            <div class="title">Low → High</div>
+                        </div>
+                    </div>
+                    <textarea id="esc-score-evolution" class="memo-textarea"
+                               placeholder="Mitigants / primary reasons (optional)."></textarea>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Timeline (key events)</label>
+                <textarea id="esc-timeline" class="memo-textarea"
+                          placeholder="Example:
+2026-03-01: High Pre-KYB due to jurisdiction + product.
+2026-03-05: RFI 1 sent requesting financial statements.
+2026-03-12: Client sends partial documentation.
+..."></textarea>
+            </div>
+        </div>
+
+        <!-- 05. Request & Recommendations -->
+        <div class="card">
+            <div class="section-title">
+                05. Request & Recommendations
+            </div>
+
+            <div class="field">
+                <label>Requested Decision</label>
+                <div class="tags" id="esc-request-type">
+                    <button class="tag" data-value="Standard Approval">Standard Approval</button>
+                    <button class="tag" data-value="Conditional Approval">Conditional Approval</button>
+                    <button class="tag" data-value="Criteria on specific point">Criteria on specific point</button>
+                    <button class="tag" data-value="Recommended Denial">Recommended Denial</button>
+                    <button class="tag" data-value="Extraordinary RFI (Round 3)">Extraordinary RFI (Round 3)</button>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>Conditional Limits / Conditions (if applicable)</label>
+                    <textarea id="esc-conditions" class="memo-textarea"
+                               placeholder="e.g. Proposed limit: 200k USD/month. Conditions: reinforced monitoring for 3 months, restriction of product X, annual record update."></textarea>
+                </div>
+
+                <div class="field">
+                    <label>Denial / Criteria Details</label>
+                    <textarea id="esc-denial-notes" class="memo-textarea"
+                               placeholder="Reason for denial or specific point on which criteria is requested."></textarea>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Analyst Narrative (brief additional comment)</label>
+                <textarea id="esc-analyst-reco" class="memo-textarea"
+                          placeholder="Only add details not covered by the predefined findings."></textarea>
+            </div>
+
+            <div class="field">
+                <label>Compliance Considerations (auto-suggested, not final)</label>
+                <textarea id="esc-auto-compliance" class="memo-textarea" disabled
+                          placeholder="Suggestions based on products, relationship types, and risk levels will be shown here. These are only proposals; the final decision is made by Compliance."></textarea>
+                <span class="help-text">
+                    Note: These considerations are automatic proposals. The final decision always corresponds to the Compliance team.
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preview / Export panel -->
+    <div class="result-panel-wrap">
+        <div class="result-panel-sticky">
+            <div class="preview-title">Memo Preview</div>
+            <div class="preview-subtitle">
+                Generated based on the intake. Copy and paste it into Lark as an escalation ticket.
+            </div>
+
+            <div class="memo-preview-box" id="memo-preview">
+                Complete the form on the left to generate the escalation memo.
+            </div>
+
+            <button class="print-btn" id="btn-copy">
+                Copy Memo
+            </button>
+            <button class="print-btn" id="btn-print">
+                Print Memo (PDF)
+            </button>
+            <div class="copy-status" id="copy-status">
+                Nothing copied yet.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Helpers
+    function setupSingleSelect(gridId) {
+        const grid = document.getElementById(gridId);
+        if (!grid) return;
+        grid.addEventListener('click', (e) => {
+            const card = e.target.closest('.radio-card');
+            if (!card) return;
+            grid.querySelectorAll('.radio-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            updateMemo();
+        });
+    }
+
+    function setupMultiSelect(gridId) {
+        const grid = document.getElementById(gridId);
+        if (!grid) return;
+        grid.addEventListener('click', (e) => {
+            const card = e.target.closest('.radio-card');
+            if (!card) return;
+            card.classList.toggle('multi-active');
+            updateMemo();
+        });
+    }
+
+    function setupTagToggle(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.addEventListener('click', (e) => {
+            const tag = e.target.closest('.tag');
+            if (!tag) return;
+            tag.classList.toggle('active');
+            updateMemo();
+        });
+    }
+
+    function getSelectedFromGrid(gridId, multi = false) {
+        const grid = document.getElementById(gridId);
+        if (!grid) return multi ? [] : '';
+        if (multi) {
+            return Array.from(grid.querySelectorAll('.radio-card.multi-active'))
+                .map(c => c.getAttribute('data-value'));
+        }
+        const active = grid.querySelector('.radio-card.active');
+        return active ? active.getAttribute('data-value') : '';
+    }
+
+    function getActiveTags(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return [];
+        return Array.from(container.querySelectorAll('.tag.active'))
+            .map(t => t.getAttribute('data-value'));
+    }
+
+    // Theme toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('click', () => {
+        const html = document.documentElement;
+        const current = html.getAttribute('data-theme') || 'dark';
+        html.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+    });
+
+    // Reset
+    document.getElementById('btn-clear').addEventListener('click', () => {
+        document.querySelectorAll('input[type="text"]').forEach(i => i.value = '');
+        document.querySelectorAll('textarea').forEach(t => {
+            if (!t.disabled) t.value = '';
+        });
+        document.querySelectorAll('.radio-card').forEach(c => {
+            c.classList.remove('active');
+            c.classList.remove('multi-active');
+        });
+        document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+        document.getElementById('memo-preview').textContent =
+            'Complete the form on the left to generate the escalation memo.';
+        document.getElementById('copy-status').textContent = 'Nothing copied yet.';
+        document.getElementById('esc-auto-compliance').value = '';
+    });
+
+    // Attach behavior
+    setupSingleSelect('esc-segment');
+    setupSingleSelect('esc-type');
+    setupSingleSelect('esc-volume');
+    setupSingleSelect('esc-touch');
+    setupSingleSelect('esc-prekyb');
+    setupSingleSelect('esc-kyb');
+    setupSingleSelect('esc-rfi1-status');
+    setupSingleSelect('esc-rfi2-status');
+    setupSingleSelect('esc-edd');
+    setupSingleSelect('esc-evol');
+
+    setupMultiSelect('esc-rel-types');
+    setupMultiSelect('esc-products');
+
+    setupTagToggle('esc-risk-drivers');
+    setupTagToggle('esc-findings');
+    setupTagToggle('esc-rfi1-reasons');
+    setupTagToggle('esc-rfi2-reasons');
+    setupTagToggle('esc-edd-focus');
+    setupTagToggle('esc-request-type');
+
+    document.querySelectorAll('input, textarea').forEach(el => {
+        if (el.id === 'esc-auto-compliance') return;
+        el.addEventListener('input', () => {
+            updateMemo();
+        });
+    });
+
+    function buildComplianceNotes(products, relTypes, preLevel, kybLevel) {
+        const notes = [];
+
+        if (relTypes.includes('FI')) {
+            notes.push('- FI client with direct access to payment infrastructure. Requires multi-owner project-based flow and auto-tagging as High risk.');
+        }
+
+        if (relTypes.includes('KYCaaS')) {
+            notes.push('- KYCaaS relationship: VelaFi executes KYB/KYC on the client\'s merchants. Confirm onboarding scope and limits per merchant.');
+        }
+
+        if (relTypes.includes('Commission Agent')) {
+            notes.push('- Client acts as a commission agent. Merchants are created under their UID. Evaluate consistency between the commission agent\'s profile and their merchant network.');
+        }
+
+        if (relTypes.includes('Arbitrator')) {
+            notes.push('- Arbitrator client: third-party funds are assumed. Assign low limits and maintain reinforced monitoring to justify transactions.');
+        }
+
+        if (products.includes('On-Off Ramp')) {
+            notes.push('- Use of On-Off Ramp implies direct exposure to fiat rails. Review SOF and consistency of amounts vs. economic capacity.');
+        }
+        if (products.includes('Global Payments')) {
+            notes.push('- Global Payments entails cross-border risk. Confirm origin and destination jurisdictions against DNS Policy.');
+        }
+        if (products.includes('Stablecoin Payments')) {
+            notes.push('- Stablecoin Payments requires reviewing crypto operation and associated custodies.');
+        }
+
+        if (preLevel === 'High' || kybLevel === 'High') {
+            notes.push('- High risk level in Pre-KYB/KYB. Recommended to document mitigants and/or conditions if approval is proposed.');
+        }
+
+        if (!notes.length) {
+            return 'No relevant automatic observations. Use this space to note internal considerations if you deem it necessary.';
+        }
+
+        return 'These considerations are automatic suggestions, subject to Compliance validation:\n\n' + notes.join('\n');
+    }
+
+    function collectFormData() {
+        const uid = document.getElementById('esc-uid').value.trim();
+        const analyst = document.getElementById('esc-analyst').value.trim();
+        const incCountry = document.getElementById('esc-inc-country').value.trim();
+        const opsCountries = document.getElementById('esc-ops-countries').value.trim();
+
+        const segment = getSelectedFromGrid('esc-segment');
+        const escType = getSelectedFromGrid('esc-type');
+        const products = getSelectedFromGrid('esc-products', true);
+        const relTypes = getSelectedFromGrid('esc-rel-types', true);
+        const volume = getSelectedFromGrid('esc-volume');
+        const touch = getSelectedFromGrid('esc-touch');
+
+        const preLevel = getSelectedFromGrid('esc-prekyb');
+        const kybLevel = getSelectedFromGrid('esc-kyb');
+        const riskDrivers = getActiveTags('esc-risk-drivers');
+        const findingTags = getActiveTags('esc-findings');
+        const riskNotes = document.getElementById('esc-risk-notes').value.trim();
+
+        const rfi1Status = getSelectedFromGrid('esc-rfi1-status');
+        const rfi1Date = document.getElementById('esc-rfi1-date').value.trim();
+        const rfi1Reasons = getActiveTags('esc-rfi1-reasons');
+        const rfi1Notes = document.getElementById('esc-rfi1-notes').value.trim();
+
+        const rfi2Status = getSelectedFromGrid('esc-rfi2-status');
+        const rfi2Date = document.getElementById('esc-rfi2-date').value.trim();
+        const rfi2Reasons = getActiveTags('esc-rfi2-reasons');
+        const rfi2Notes = document.getElementById('esc-rfi2-notes').value.trim();
+
+        const eddStatus = getSelectedFromGrid('esc-edd');
+        const eddFocus = getActiveTags('esc-edd-focus');
+        const eddNotes = document.getElementById('esc-edd-notes').value.trim();
+
+        const evol = getSelectedFromGrid('esc-evol');
+        const scoreEvolution = document.getElementById('esc-score-evolution').value.trim();
+        const timeline = document.getElementById('esc-timeline').value.trim();
+
+        const reqTypes = getActiveTags('esc-request-type');
+        const conditions = document.getElementById('esc-conditions').value.trim();
+        const denialNotes = document.getElementById('esc-denial-notes').value.trim();
+        const analystReco = document.getElementById('esc-analyst-reco').value.trim();
+
+        const autoCompliance = buildComplianceNotes(products, relTypes, preLevel, kybLevel);
+
+        return {
+            uid, analyst, incCountry, opsCountries,
+            segment, escType, products, relTypes, volume, touch,
+            preLevel, kybLevel, riskDrivers, findingTags, riskNotes,
+            rfi1Status, rfi1Date, rfi1Reasons, rfi1Notes,
+            rfi2Status, rfi2Date, rfi2Reasons, rfi2Notes,
+            eddStatus, eddFocus, eddNotes,
+            evol, scoreEvolution, timeline,
+            reqTypes, conditions, denialNotes, analystReco,
+            autoCompliance
+        };
+    }
+
+    function updateMemo() {
+        const data = collectFormData();
+
+        let titlePrefix = '[ONB Escalation]';
+        if (data.escType === 'AML') titlePrefix = '[AML Escalation]';
+        if (data.escType === 'High Pre-KYB / Denial') titlePrefix = '[High Pre-KYB]';
+        if (data.escType === 'FI / Institutional') titlePrefix = '[FI/Institutional]';
+        if (data.escType === 'Product Enablement') titlePrefix = '[Product Enablement]';
+
+        const titleLine = `${titlePrefix} ${data.uid || 'UID-XXX'} – ${data.incCountry || 'Country'} – KYB ${data.kybLevel || 'N/A'}`;
+
+        const productsLine = data.products.length ? data.products.join(', ') : 'N/A';
+        const relLine = data.relTypes.length ? data.relTypes.join(', ') : 'N/A';
+
+        const s1 = [
+            '1. IDENTIFICATION',
+            `   UID: ${data.uid || 'N/A'}`,
+            `   Legal Name: ${data.uid || 'N/A'}`,
+            `   Country of Incorporation: ${data.incCountry || 'N/A'}`,
+            `   Operating Country(ies): ${data.opsCountries || 'N/A'}`,
+            `   Segment: ${data.segment || 'N/A'}`,
+            `   Requested Products: ${productsLine}`,
+            `   Relationship Types: ${relLine}`,
+            `   Case Type: ${data.touch || 'N/A'}`,
+            `   Estimated Volume: ${data.volume || 'N/A'}`
+        ].join('\n');
+
+        const s2 = [
+            '2. RISK STATUS',
+            `   Pre-KYB: ${data.preLevel || 'N/A'}`,
+            `   KYB: ${data.kybLevel || 'N/A'}`,
+            `   Marked Risk Drivers: ${data.riskDrivers.length ? data.riskDrivers.join(', ') : 'None marked'}`,
+            ''
+        ];
+        if (data.findingTags.length) {
+            s2.push('   Predefined Findings:');
+            data.findingTags.forEach(f => s2.push(`      - ${f}`));
+        }
+        if (data.riskNotes) {
+            s2.push('   Additional Comment:');
+            s2.push(`      ${data.riskNotes.replace(/\n/g, '\n      ')}`);
+        }
+        const s2Text = s2.join('\n');
+
+        const s3Lines = ['3. KEY FINDINGS'];
+        if (data.findingTags.length) {
+            data.findingTags.forEach(f => s3Lines.push(`   • ${f}`));
+        }
+        if (data.analystReco) {
+            s3Lines.push(`   • ${data.analystReco.replace(/\n/g, '\n   ')}`);
+        }
+        if (!data.findingTags.length && !data.analystReco) {
+            s3Lines.push('   • [Complete brief description of key findings].');
+        }
+        const s3 = s3Lines.join('\n');
+
+        const s4Lines = ['4. ACTIONS PERFORMED'];
+        s4Lines.push(`   RFI Round 1: ${data.rfi1Status || 'N/A'}${data.rfi1Date ? ' — ' + data.rfi1Date : ''}`);
+        if (data.rfi1Reasons.length) {
+            s4Lines.push(`      Reasons: ${data.rfi1Reasons.join(', ')}`);
+        }
+        if (data.rfi1Notes) {
+            s4Lines.push(`      ${data.rfi1Notes.replace(/\n/g, '\n      ')}`);
+        }
+
+        s4Lines.push(`   RFI Round 2: ${data.rfi2Status || 'N/A'}${data.rfi2Date ? ' — ' + data.rfi2Date : ''}`);
+        if (data.rfi2Reasons.length) {
+            s4Lines.push(`      Reasons: ${data.rfi2Reasons.join(', ')}`);
+        }
+        if (data.rfi2Notes) {
+            s4Lines.push(`      ${data.rfi2Notes.replace(/\n/g, '\n      ')}`);
+        }
+
+        s4Lines.push(`   EDD: ${data.eddStatus || 'N/A'}`);
+        if (data.eddFocus.length) {
+            s4Lines.push(`      Focus: ${data.eddFocus.join(', ')}`);
+        }
+        if (data.eddNotes) {
+            s4Lines.push(`      ${data.eddNotes.replace(/\n/g, '\n      ')}`);
+        }
+
+        if (data.evol || data.scoreEvolution) {
+            s4Lines.push('   Risk Evolution:');
+            if (data.evol) s4Lines.push(`      ${data.evol}`);
+            if (data.scoreEvolution) {
+                s4Lines.push(`      ${data.scoreEvolution.replace(/\n/g, '\n      ')}`);
+            }
+        }
+
+        if (data.timeline) {
+            s4Lines.push('   Timeline:');
+            s4Lines.push(`      ${data.timeline.replace(/\n/g, '\n      ')}`);
+        }
+        const s4 = s4Lines.join('\n');
+
+        const reqLine = data.reqTypes.length ? data.reqTypes.join(', ') : 'N/A';
+        const s5Lines = [
+            '5. SPECIFIC REQUEST',
+            `   Request Type(s): ${reqLine}`
+        ];
+        if (data.conditions) {
+            s5Lines.push('   Proposed Conditions / Limits:');
+            s5Lines.push(`      ${data.conditions.replace(/\n/g, '\n      ')}`);
+        }
+        if (data.denialNotes) {
+            s5Lines.push('   Detail for Denial or Specific Criteria:');
+            s5Lines.push(`      ${data.denialNotes.replace(/\n/g, '\n      ')}`);
+        }
+        const s5 = s5Lines.join('\n');
+
+        document.getElementById('esc-auto-compliance').value = data.autoCompliance;
+        const s6 = [
+            '6. COMPLIANCE CONSIDERATIONS (SUGGESTED)',
+            `   ${data.autoCompliance.replace(/\n/g, '\n   ')}`
+        ].join('\n');
+
+        const memoText = `${titleLine}\n\n${s1}\n\n${s2Text}\n\n${s3}\n\n${s4}\n\n${s5}\n\n${s6}`;
+        document.getElementById('memo-preview').textContent = memoText;
+    }
+
+    // Copy to clipboard
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+        const text = document.getElementById('memo-preview').textContent;
+        try {
+            await navigator.clipboard.writeText(text);
+            document.getElementById('copy-status').textContent = 'Memo copied to clipboard.';
+        } catch (e) {
+            document.getElementById('copy-status').textContent = 'Could not copy automatically. Select and copy manually.';
+        }
+    });
+
+    function riskClass(level) {
+        if (level === 'Low') return 'chip-risk-low';
+        if (level === 'Medium') return 'chip-risk-med';
+        if (level === 'High') return 'chip-risk-high';
+        return '';
+    }
+
+    // Print memo (visual PDF)
+    document.getElementById('btn-print').addEventListener('click', () => {
+        const data = collectFormData();
+        const productsLine = data.products.join(', ') || 'N/A';
+        const relLine = data.relTypes.join(', ') || 'N/A';
+        const reqLine = data.reqTypes.join(', ') || 'N/A';
+
+        let escTypeLabel = data.escType || 'ONB Escalation';
+
+        const printWindow = window.open('', '_blank', 'width=900,height=1000');
+        const doc = printWindow.document;
+
+        doc.open();
+        doc.write(`
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>VelaFi Escalation Memo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #0f172a;
+      margin: 32px 40px;
+      line-height: 1.6;
+      font-size: 13px;
+      background: #f8fafc;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+    }
+    .title-block h1 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 18px;
+      margin: 0 0 4px 0;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+    .chip-type { border-color: #0ea5e9; color: #0369a1; }
+    .chip-risk-low { border-color: #22c55e; color: #166534; }
+    .chip-risk-med { border-color: #eab308; color: #854d0e; }
+    .chip-risk-high { border-color: #ef4444; color: #b91c1c; }
+    .meta {
+      font-size: 11px;
+      color: #64748b;
+      text-align: right;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      padding: 12px 14px;
+    }
+    .card h2 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .card dl {
+      margin: 0;
+    }
+    .card dt {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .card dd {
+      margin: 0 0 4px 0;
+      font-size: 12px;
+    }
+    .section {
+      margin-top: 16px;
+    }
+    .section h2 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .section ul {
+      margin: 0;
+      padding-left: 16px;
+    }
+    .section li {
+      margin-bottom: 2px;
+    }
+    .timeline {
+      font-size: 12px;
+      white-space: pre-wrap;
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 8px 10px;
+      border: 1px solid #e5e7eb;
+    }
+    @page {
+      margin: 20mm;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-block">
+      <h1>VelaFi — Escalation Memo</h1>
+      <div class="chips">
+        <span class="chip chip-type">${escTypeLabel}</span>
+        <span class="chip ${riskClass(data.preLevel)}">Pre-KYB: ${data.preLevel || 'N/A'}</span>
+        <span class="chip ${riskClass(data.kybLevel)}">KYB: ${data.kybLevel || 'N/A'}</span>
+      </div>
+    </div>
+    <div class="meta">
+      <div>${new Date().toISOString().slice(0,10)}</div>
+      <div>Analyst: ${data.analyst || 'N/A'}</div>
+    </div>
+  </header>
+
+  <section class="grid-3">
+    <div class="card">
+      <h2>Client & Segment</h2>
+      <dl>
+        <dt>UID / Name</dt><dd>${data.uid || 'N/A'}</dd>
+        <dt>Inc. Country / Operation</dt><dd>${data.incCountry || 'N/A'} / ${data.opsCountries || 'N/A'}</dd>
+        <dt>Segment</dt><dd>${data.segment || 'N/A'}</dd>
+        <dt>Relationships</dt><dd>${relLine || 'N/A'}</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Products & Volume</h2>
+      <dl>
+        <dt>Products</dt><dd>${productsLine}</dd>
+        <dt>Estimated Volume</dt><dd>${data.volume || 'N/A'}</dd>
+        <dt>Case Type</dt><dd>${data.touch || 'N/A'}</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Analyst Request</h2>
+      <dl>
+        <dt>Request Type</dt><dd>${reqLine}</dd>
+        <dt>Summary</dt><dd>${(data.analystReco || '').split('\n').join('<br>') || 'N/A'}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Key Findings</h2>
+    <ul>
+      ${data.findingTags.map(f => '<li>' + f + '</li>').join('')}
+      ${data.analystReco ? '<li>' + data.analystReco.split('\n').join('<br>') + '</li>' : ''}
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Actions Performed</h2>
+    <div class="timeline">${data.timeline || 'No timeline recorded.'}</div>
+  </section>
+
+  <section class="section">
+    <h2>EDD & Risk Evolution</h2>
+    <p>${(data.evol || '') + (data.scoreEvolution ? ' — ' + data.scoreEvolution : '') || 'No relevant changes documented.'}</p>
+  </section>
+
+  <section class="section">
+    <h2>Compliance Notes</h2>
+    <p>${(data.autoCompliance || '').split('\n').join('<br>')}</p>
+  </section>
+</body>
+</html>
+        `);
+        doc.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 400);
+    });
+
+    updateMemo();
+</script>
+</body>
+</html>
